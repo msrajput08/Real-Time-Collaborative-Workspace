@@ -33,13 +33,13 @@ public class ApiController {
  @GetMapping("/workspaces/{wid}/projects") Object projects(@AuthenticationPrincipal Jwt jwt,@PathVariable long wid){return projects.projects(uid(jwt),wid);}
  @PostMapping("/workspaces/{wid}/projects") @ResponseStatus(HttpStatus.CREATED) Object project(@AuthenticationPrincipal Jwt jwt,@PathVariable long wid,@Valid @RequestBody ProjectInput in){return projects.create(uid(jwt),wid,in.name(),in.description(),in.startDate(),in.deadline());}
  @GetMapping("/projects/{pid}") Object project(@AuthenticationPrincipal Jwt jwt,@PathVariable long pid){return projects.get(uid(jwt),pid);}
- @PutMapping("/projects/{pid}") Object project(@AuthenticationPrincipal Jwt jwt,@PathVariable long pid,@Valid @RequestBody ProjectInput in){return projects.update(uid(jwt),pid,in.name(),in.description(),in.startDate(),in.deadline(),in.archived());}
+ @PutMapping("/projects/{pid}") Object updateProject(@AuthenticationPrincipal Jwt jwt,@PathVariable long pid,@Valid @RequestBody ProjectInput in){return projects.update(uid(jwt),pid,in.name(),in.description(),in.startDate(),in.deadline(),in.archived());}
  @GetMapping("/projects/{pid}/members") Object projectMembers(@AuthenticationPrincipal Jwt jwt,@PathVariable long pid){return projects.members(uid(jwt),pid);}
  @PostMapping("/projects/{pid}/members") @ResponseStatus(HttpStatus.NO_CONTENT) void projectMember(@AuthenticationPrincipal Jwt jwt,@PathVariable long pid,@Valid @RequestBody Member in){projects.addMember(uid(jwt),pid,in.userId());}
  @GetMapping("/projects/{pid}/tasks") Object tasks(@AuthenticationPrincipal Jwt jwt,@PathVariable long pid){return projects.tasks(uid(jwt),pid);}
  @PostMapping("/projects/{pid}/tasks") @ResponseStatus(HttpStatus.CREATED) Object task(@AuthenticationPrincipal Jwt jwt,@PathVariable long pid,@Valid @RequestBody TaskInput in){return projects.createTask(uid(jwt),pid,in);}
  @GetMapping("/tasks/{tid}") Object task(@AuthenticationPrincipal Jwt jwt,@PathVariable long tid){return projects.details(uid(jwt),tid);}
- @PutMapping("/tasks/{tid}") Object task(@AuthenticationPrincipal Jwt jwt,@PathVariable long tid,@Valid @RequestBody TaskInput in){return projects.updateTask(uid(jwt),tid,in);}
+ @PutMapping("/tasks/{tid}") Object updateTask(@AuthenticationPrincipal Jwt jwt,@PathVariable long tid,@Valid @RequestBody TaskInput in){return projects.updateTask(uid(jwt),tid,in);}
  @PatchMapping("/tasks/{tid}/move") Object move(@AuthenticationPrincipal Jwt jwt,@PathVariable long tid,@Valid @RequestBody Move in){return projects.move(uid(jwt),tid,in);}
  @DeleteMapping("/tasks/{tid}") @ResponseStatus(HttpStatus.NO_CONTENT) void delete(@AuthenticationPrincipal Jwt jwt,@PathVariable long tid,@RequestParam long version){projects.deleteTask(uid(jwt),tid,version);}
  @PostMapping("/tasks/{tid}/comments") @ResponseStatus(HttpStatus.CREATED) void comment(@AuthenticationPrincipal Jwt jwt,@PathVariable long tid,@Valid @RequestBody Body in){projects.comment(uid(jwt),tid,in.body());}
