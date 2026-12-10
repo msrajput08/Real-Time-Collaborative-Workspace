@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       mysql:
         image: mysql:8.4
@@ -47,7 +47,7 @@ jobs:
             backend/target/surefire-reports/
             backend/target/failsafe-reports/
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
@@ -60,7 +60,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [backend, frontend]
     env:
       DB_PASSWORD: ci-db-only
