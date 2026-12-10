@@ -13,8 +13,8 @@ public class ApiController {
  final AuthService auth;final WorkspaceService ws;final ProjectService projects;final StorageService storage;final Store db;
  public ApiController(AuthService auth,WorkspaceService ws,ProjectService projects,StorageService storage,Store db){this.auth=auth;this.ws=ws;this.projects=projects;this.storage=storage;this.db=db;}
  long uid(Jwt jwt){return Long.parseLong(jwt.getSubject());}
- @PostMapping("/auth/register") @ResponseStatus(HttpStatus.CREATED) Object register(@Valid @RequestBody Register in){return auth.register(in.name(),in.email(),in.password());}
- @PostMapping("/auth/login") Object login(@Valid @RequestBody Login in){return auth.login(in.email(),in.password());}
+ @io.swagger.v3.oas.annotations.Operation(security={}) @PostMapping("/auth/register") @ResponseStatus(HttpStatus.CREATED) Object register(@Valid @RequestBody Register in){return auth.register(in.name(),in.email(),in.password());}
+ @io.swagger.v3.oas.annotations.Operation(security={}) @PostMapping("/auth/login") Object login(@Valid @RequestBody Login in){return auth.login(in.email(),in.password());}
  @PostMapping("/auth/logout") @ResponseStatus(HttpStatus.NO_CONTENT) void logout(@AuthenticationPrincipal Jwt jwt){auth.logout(uid(jwt));}
  @GetMapping("/profile") @Transactional(readOnly=true) Object profile(@AuthenticationPrincipal Jwt jwt){return Views.user(db.get(Model.Account.class,uid(jwt)));}
  @PutMapping("/profile") @Transactional Object profile(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody Name in){var a=db.get(Model.Account.class,uid(jwt));a.name=in.name();return Views.user(a);}

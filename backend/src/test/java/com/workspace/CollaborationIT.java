@@ -52,6 +52,30 @@ class CollaborationIT {
  void await(BlockingQueue<Map<?,?>> q,String kind)throws Exception{
   long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);while(System.nanoTime()<end){var event=q.poll(500,TimeUnit.MILLISECONDS);if(event!=null&&kind.equals(event.get("kind")))return;}fail("Missing WebSocket event: "+kind);
  }
+ @Test void attachmentsRoleChangesAndSessionRevocation(){
+  rest.getRestTemplate().setRequestFactory(new org.springframework.http.client.JdkClientHttpRequestFactory());
+  var a=register("Owner");var b=register("Member");var outsider=register("External");
+  long wid=id(call(a,HttpMethod.POST,"/workspaces",Map.of("name","Files","description",""),201));String wp="/workspaces/"+wid;
+  var invitation=call(a,HttpMethod.POST,wp+"/invitations",Map.of(),201);
+  call(b,HttpMethod.POST,"/workspaces/join",Map.of("code",invitation.get("code")),200);
+  call(outsider,HttpMethod.POST,"/workspaces/join",Map.of("code",invitation.get("code")),400);
+  call(a,HttpMethod.PUT,wp+"/members/"+b.id,Map.of("role","ADMIN"),204);
+  call(b,HttpMethod.POST,wp+"/invitations",Map.of(),201);
+  call(b,HttpMethod.DELETE,wp+"/members/"+a.id,null,403);
+  long pid=id(call(a,HttpMethod.POST,wp+"/projects",Map.of("name","Files","description",""),201));
+  var t=call(a,HttpMethod.POST,"/projects/"+pid+"/tasks",Map.of("title","Document","description","","labels","","status","TODO","priority","LOW","version",0),201);
+  String tp="/tasks/"+id(t);
+  var headers=new HttpHeaders();headers.setBearerAuth(a.token);headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+  var parts=new org.springframework.util.LinkedMultiValueMap<String,Object>();parts.add("file",new org.springframework.core.io.ByteArrayResource("Portfolio test".getBytes(java.nio.charset.StandardCharsets.UTF_8)){@Override public String getFilename(){return "notes.txt";}});
+  var uploaded=rest.exchange("http://localhost:"+port+"/api"+tp+"/attachments",HttpMethod.POST,new HttpEntity<>(parts,headers),String.class);
+  assertEquals(201,uploaded.getStatusCode().value(),uploaded.getBody());
+  var details=call(b,HttpMethod.GET,tp,null,200);var attachments=(List<?>)details.get("attachments");assertEquals(1,attachments.size());
+  long aid=((Number)((Map<?,?>)attachments.get(0)).get("id")).longValue();String path="http://localhost:"+port+"/api/attachments/"+aid;
+  var bh=new HttpHeaders();bh.setBearerAuth(b.token);var downloaded=rest.exchange(path,HttpMethod.GET,new HttpEntity<>(bh),byte[].class);
+  assertEquals(200,downloaded.getStatusCode().value());assertEquals("Portfolio test",new String(downloaded.getBody(),java.nio.charset.StandardCharsets.UTF_8));
+  call(outsider,HttpMethod.GET,"/attachments/"+aid,null,403);
+  call(b,HttpMethod.POST,"/auth/logout",null,204);call(b,HttpMethod.GET,"/profile",null,401);
+ }
  @Test void twoUsersCollaborateAndOutsiderIsDenied()throws Exception{
   rest.getRestTemplate().setRequestFactory(new org.springframework.http.client.JdkClientHttpRequestFactory());
   var a=register("Alice");var b=register("Bob");var outsider=register("Outsider");

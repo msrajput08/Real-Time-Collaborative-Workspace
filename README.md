@@ -71,6 +71,10 @@ npm run dev
 ```
 Open http://localhost:5173. The development proxy forwards REST and WebSocket requests.
 
+## Optional local demo data
+
+Set DEMO_PASSWORD to your own password (at least 12 characters), then start the backend with SPRING_PROFILES_ACTIVE=dev-seed. The development-only profile creates two sample accounts (demo.owner@example.test and demo.member@example.test), one workspace, project, and tasks. The profile is disabled by default and excluded when prod is active. No preset password is committed.
+
 ## Authentication and collaboration
 REST requires Bearer JWT. STOMP CONNECT checks the same JWT; SUBSCRIBE checks current workspace membership and outgoing frames recheck it. All writes use REST. A transaction stores changes and schedules an after-commit event; browsers deduplicate event IDs and reload canonical state, including after reconnect. Each task has a JPA @Version; a stale client version receives HTTP 409 rather than losing another user's change. See the linked design notes.
 

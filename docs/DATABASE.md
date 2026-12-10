@@ -21,4 +21,4 @@ MySQL 8.4, Hibernate JPA. The Model class contains annotated static entities wit
 
 Important indexes: membership account, project workspace, task project/status/position and assignee, comments task, chat workspace/id, notifications account/read, activity workspace/project plus id. Task version protects concurrent changes. Activities intentionally retain scalar identifiers so task deletion does not erase the audit trail. File contents live in a Docker volume; only metadata is in MySQL. Named volumes persist across normal stop/start.
 
-No seed credentials are bundled. Register sample users using the UI or API. Integration tests create their own records in a disposable database.
+No seed credentials are bundled. The optional dev-seed profile requires an explicit DEMO_PASSWORD. Register sample users using the UI or API otherwise. Integration tests create their own records in a disposable database.
