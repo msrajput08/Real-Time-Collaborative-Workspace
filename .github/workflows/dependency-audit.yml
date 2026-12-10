@@ -16,9 +16,9 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - name: Apply audited same-major security fixes
+      - name: Apply npm advisory-recommended security fixes
         run: |
-          npm install --save-exact axios@1.22.0 react-router-dom@6.30.6
+          npm install --save-exact axios@1.22.0 react-router-dom@7.18.7
           npm install --save-dev --save-exact eslint@9.39.5 vite@6.4.6 @playwright/test@1.65.2
       - name: Export regenerated manifests
         run: |
