@@ -19,7 +19,7 @@ public class ProjectService {
   var p=lock(uid,pid,false);access.admin(uid,p.workspace.id);access.writable(p.workspace);dates(start,end);p.name=name;p.description=description;p.startDate=start;p.deadline=end;p.archived=archived;ws.log(uid,p.workspace.id,p.id,null,"Updated project");return project(p);
  }
  Project lock(long uid,long pid,boolean writable){
-  var p=access.project(uid,pid);db.lock(Workspace.class,p.workspace.id);p=db.lock(Project.class,pid);db.em.refresh(p,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);access.member(uid,p.workspace.id);if(writable)access.writable(p);return p;
+  var p=access.project(uid,pid);var w=db.lock(Workspace.class,p.workspace.id);db.em.refresh(w,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);p=db.lock(Project.class,pid);db.em.refresh(p,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);access.member(uid,p.workspace.id);if(writable)access.writable(p);return p;
  }
  public void addMember(long uid,long pid,long target){
   var p=lock(uid,pid,true);access.admin(uid,p.workspace.id);var m=access.member(target,p.workspace.id);
