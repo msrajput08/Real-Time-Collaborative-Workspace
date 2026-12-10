@@ -41,13 +41,13 @@ public class StorageService {
  public void upload(long uid,long tid,MultipartFile file){
   var t=projects.writableTask(uid,tid);var s=save(file,false);var a=new Attachment();a.task=t;a.author=db.get(Account.class,uid);a.storageKey=s.key();a.originalName=s.name();a.contentType=s.type();a.size=s.size();db.add(a);events.workspace(t.project.workspace.id,"TASK");
  }
- public void avatar(long uid,MultipartFile file){var a=db.lock(Account.class,uid);var s=save(file,true);String old=a.avatarKey;a.avatarKey=s.key();if(old!=null)TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCommit(){removeFile(old);}});}
+ public void avatar(long uid,MultipartFile file){var a=db.lock(Account.class,uid);var s=save(file,true);String old=a.avatarKey;a.avatarKey=s.key();a.avatarName=s.name();a.avatarType=s.type();a.avatarSize=s.size();if(old!=null)TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCommit(){removeFile(old);}});}
  @Transactional(readOnly=true) public ResponseEntity<Resource> download(long uid,long aid){
   var a=db.get(Attachment.class,aid);access.task(uid,a.task.id);return response(a.storageKey,a.originalName,a.contentType);
  }
  @Transactional(readOnly=true) public ResponseEntity<Resource> avatar(long uid,long target){
   if(uid!=target){boolean shared=!db.list(Membership.class,"select m from Membership m where m.account.id=?1 and exists(select x.id from Membership x where x.workspace=m.workspace and x.account.id=?2)",uid,target).isEmpty();if(!shared)throw ApiError.forbidden();}
-  var a=db.get(Account.class,target);if(a.avatarKey==null)throw ApiError.notFound();return response(a.avatarKey,"profile-image","application/octet-stream");
+  var a=db.get(Account.class,target);if(a.avatarKey==null)throw ApiError.notFound();return response(a.avatarKey,a.avatarName,a.avatarType);
  }
  ResponseEntity<Resource> response(String key,String name,String type){
   var p=path(key);if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS))throw ApiError.notFound();

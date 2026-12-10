@@ -16,7 +16,7 @@ services:
   backend:
     build: ./backend
     environment:
-      DB_URL: jdbc:mysql://db:3306/workspace
+      DB_URL: jdbc:mysql://db:3306/workspace?allowPublicKeyRetrieval=true&useSSL=false
       DB_USER: workspace
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}

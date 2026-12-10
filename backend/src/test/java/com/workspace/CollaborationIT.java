@@ -53,6 +53,7 @@ class CollaborationIT {
   long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);while(System.nanoTime()<end){var event=q.poll(500,TimeUnit.MILLISECONDS);if(event!=null&&kind.equals(event.get("kind")))return;}fail("Missing WebSocket event: "+kind);
  }
  @Test void twoUsersCollaborateAndOutsiderIsDenied()throws Exception{
+  rest.getRestTemplate().setRequestFactory(new org.springframework.http.client.JdkClientHttpRequestFactory());
   var a=register("Alice");var b=register("Bob");var outsider=register("Outsider");
   var w=call(a,HttpMethod.POST,"/workspaces",Map.of("name","Engineering","description","Integration"),201);long wid=id(w);String wp="/workspaces/"+wid;
   var invite=call(a,HttpMethod.POST,wp+"/invitations",Map.of(),201);call(b,HttpMethod.POST,"/workspaces/join",Map.of("code",invite.get("code")),200);

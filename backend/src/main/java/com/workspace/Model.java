@@ -16,6 +16,9 @@ public final class Model {
   @Column(nullable=false,length=100) public String name;
   @Column(nullable=false) public String passwordHash;
   public String avatarKey;
+  public String avatarName;
+  public String avatarType;
+  public Long avatarSize;
   public long tokenVersion;
  }
  @Entity(name="Workspace") @Table(name="workspaces")
