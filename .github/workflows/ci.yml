@@ -38,12 +38,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Configure Maven Central endpoint
-        run: |
-          mkdir -p "$HOME/.m2"
-          printf '%s\n' '<settings><mirrors><mirror><id>central</id><mirrorOf>central</mirrorOf><url>https://repo1.maven.org/maven2</url></mirror></mirrors></settings>' > "$HOME/.m2/settings.xml"
-      - run: mvn -B verify
-      - run: mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -DoutputType=json -DoutputFile=target/dependency-tree.json
+      - run: mvn -s .mvn/ci-settings.xml -B verify
+      - run: mvn -s .mvn/ci-settings.xml -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -DoutputType=json -DoutputFile=target/dependency-tree.json
       - run: python3 ../scripts/audit-maven.py
       - uses: actions/upload-artifact@v4
         if: always()
@@ -79,22 +75,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - name: Configure Maven Central endpoint
-        run: |
-          mkdir -p "$HOME/.m2"
-          printf '%s\n' '<settings><mirrors><mirror><id>central</id><mirrorOf>central</mirrorOf><url>https://repo1.maven.org/maven2</url></mirror></mirrors></settings>' > "$HOME/.m2/settings.xml"
-      - name: Seed Docker Maven cache from verified dependency repository
-        run: |
-          cd backend
-          mvn -B -DskipTests package
-          mkdir -p .ci-m2
-          cp -a "$HOME/.m2/repository/." .ci-m2/
-          cp "$HOME/.m2/settings.xml" .ci-maven-settings.xml
       - run: docker compose up --build --wait --wait-timeout 300
       - name: Verify frontend proxy and SPA routing
         run: |
