@@ -27,3 +27,18 @@ jobs:
       - run: npm run build
       - name: Audit patched dependencies
         run: npm audit --json
+  maven-audit:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -DoutputType=json -DoutputFile=target/dependency-tree.json
+      - name: Scan resolved Maven packages with OSV
+        run: python3 ../scripts/audit-maven.py
