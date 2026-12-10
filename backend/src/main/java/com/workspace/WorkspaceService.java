@@ -58,6 +58,7 @@ public class WorkspaceService {
    for(var t:db.list(Task.class,"select t from Task t where t.project.id=?1 and t.assignee.id=?2",p.id,target))t.assignee=null;
    for(var pm:db.list(ProjectMember.class,"select m from ProjectMember m where m.project.id=?1 and m.account.id=?2",p.id,target))db.delete(pm);
   }
+  db.em.createQuery("delete from Notice n where n.account.id=:uid and n.workspaceId=:wid").setParameter("uid",target).setParameter("wid",wid).executeUpdate();
   db.delete(m);log(uid,wid,null,null,"Removed member "+m.account.name);events.personal(target);
  }
  @Transactional(readOnly=true) public List<?> activity(long uid,long wid,Long pid,Long tid,int page){

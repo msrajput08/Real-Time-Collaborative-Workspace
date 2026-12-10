@@ -7,8 +7,8 @@ import java.time.*;
 import java.util.*;
 @Service @Transactional
 public class ProjectService {
- final Store db;final Access access;final WorkspaceService ws;final Events events;
- public ProjectService(Store db,Access access,WorkspaceService ws,Events events){this.db=db;this.access=access;this.ws=ws;this.events=events;}
+ final Store db;final Access access;final WorkspaceService ws;final Events events;final FileCleanup cleanup;
+ public ProjectService(Store db,Access access,WorkspaceService ws,Events events,FileCleanup cleanup){this.db=db;this.access=access;this.ws=ws;this.events=events;this.cleanup=cleanup;}
  void dates(LocalDate start,LocalDate end){if(start!=null&&end!=null&&end.isBefore(start))throw ApiError.bad("Deadline precedes start date");}
  @Transactional(readOnly=true) public List<?> projects(long uid,long wid){access.member(uid,wid);return db.list(Project.class,"select p from Project p where p.workspace.id=?1 order by p.name",wid).stream().map(Views::project).toList();}
  public Map<String,Object> create(long uid,long wid,String name,String description,LocalDate start,LocalDate end){
@@ -65,7 +65,7 @@ public class ProjectService {
   var t=lockedTask(uid,tid,version);var p=t.project;
   for(var c:db.list(TaskComment.class,"select c from TaskComment c where c.task.id=?1",tid))db.delete(c);
   for(var c:db.list(ChecklistItem.class,"select c from ChecklistItem c where c.task.id=?1",tid))db.delete(c);
-  for(var a:db.list(Attachment.class,"select a from Attachment a where a.task.id=?1",tid))db.delete(a);
+  for(var a:db.list(Attachment.class,"select a from Attachment a where a.task.id=?1",tid)){cleanup.afterCommit(a.storageKey);db.delete(a);}
   ws.log(uid,p.workspace.id,p.id,tid,"Deleted task "+t.title);db.delete(t);events.workspace(p.workspace.id,"TASK");
  }
  @Transactional(readOnly=true) public Map<String,Object> details(long uid,long tid){

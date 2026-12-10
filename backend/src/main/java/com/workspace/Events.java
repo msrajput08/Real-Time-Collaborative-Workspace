@@ -8,9 +8,10 @@ import java.util.UUID;
 @Component
 public class Events {
  final SimpMessagingTemplate broker;
+ private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(Events.class);
  public Events(SimpMessagingTemplate broker){this.broker=broker;}
  private void after(Runnable r){
-  if(TransactionSynchronizationManager.isActualTransactionActive())TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCommit(){r.run();}});
+  if(TransactionSynchronizationManager.isActualTransactionActive())TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCommit(){try{r.run();}catch(RuntimeException e){log.warn("Realtime delivery failed after commit; clients can resync",e);}}});
   else r.run();
  }
  public void workspace(long wid,String kind){var payload=Map.of("eventId",UUID.randomUUID().toString(),"kind",kind);after(()->broker.convertAndSend("/topic/workspaces/"+wid,payload));}

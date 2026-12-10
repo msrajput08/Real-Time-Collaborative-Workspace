@@ -54,7 +54,7 @@ Requires Docker with Compose v2, free local ports 3000 and 8080.
 4. To stop: `docker compose down`. The named database and attachment volumes remain. Do not use `down -v` unless you intend to delete the data.
 
 ## Without Docker
-Install Java 21, Maven 3.9+, Node 22, npm and MySQL 8.4. Create the database and a dedicated MySQL user with rights only to that database:
+Install Java 21, Maven 3.9+, Node 22, npm and MySQL 8.4. Create the database (optionally using database/init.sql) and a dedicated MySQL user with rights only to that database:
 ```sql
 CREATE DATABASE workspace CHARACTER SET utf8mb4;
 CREATE USER 'workspace'@'localhost' IDENTIFIED BY 'choose-your-own-password';
@@ -90,4 +90,4 @@ REST requires Bearer JWT. STOMP CONNECT checks the same JWT; SUBSCRIBE checks cu
 - [Resume](docs/RESUME.md)
 
 ## Known limitations
-Single application instance and in-memory STOMP broker; no cross-instance event fanout or durable broker. Local-only default networking, not an internet-hardened deployment. JPA schema update is used for local development rather than versioned production migrations. File validation checks signatures and limits but is not antivirus scanning. Deleted task attachment bytes can remain on disk pending an administrator's orphan cleanup. Project membership is organizational; workspace membership controls project access. No email delivery; share invitation codes manually. Frontend package transitive dependencies are not locked until a package-lock is generated and committed. Actual test and screenshot status must be checked in Actions before claiming acceptance.
+Single application instance and in-memory STOMP broker; no cross-instance event fanout or durable broker. Local-only default networking, not an internet-hardened deployment. JPA schema update is used for local development rather than versioned production migrations. File validation checks signatures and limits but is not antivirus scanning. Deleted task attachment files are cleaned after database commit; crashes or filesystem errors can still leave orphan files for manual cleanup. Project membership is organizational; workspace membership controls project access. No email delivery; share invitation codes manually. Frontend package transitive dependencies are not locked until a package-lock is generated and committed. Actual test and screenshot status must be checked in Actions before claiming acceptance.
