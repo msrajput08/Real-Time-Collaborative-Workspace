@@ -94,6 +94,7 @@ jobs:
           mvn -B -DskipTests package
           mkdir -p .ci-m2
           cp -a "$HOME/.m2/repository/." .ci-m2/
+          cp "$HOME/.m2/settings.xml" .ci-maven-settings.xml
       - run: docker compose up --build --wait --wait-timeout 300
       - name: Verify frontend proxy and SPA routing
         run: |
