@@ -36,6 +36,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Use Maven Central alternate official endpoint
+        run: |
+          mkdir -p "$HOME/.m2"
+          printf '%s\n' '<settings><mirrors><mirror><id>central</id><mirrorOf>central</mirrorOf><url>https://repo1.maven.org/maven2</url></mirror></mirrors></settings>' > "$HOME/.m2/settings.xml"
       - run: mvn -B verify
       - run: mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -DoutputType=json -DoutputFile=target/dependency-tree.json
         if: always()
