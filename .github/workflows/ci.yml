@@ -57,6 +57,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=low
       - run: npm run lint
       - run: npm run build
   browser:

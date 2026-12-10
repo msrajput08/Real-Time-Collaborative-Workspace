@@ -1,11 +1,12 @@
 package com.workspace;
 import org.junit.jupiter.api.*;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
-import org.springframework.messaging.converter.MappingJackson2MessageConverter;
+import org.springframework.messaging.converter.JacksonJsonMessageConverter;
 import org.springframework.messaging.simp.stomp.*;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
@@ -17,6 +18,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"app.jwt-secret=integration-test-secret-not-for-deployment-123456789","app.origin=http://localhost:5173","spring.jpa.hibernate.ddl-auto=create-drop","app.storage=target/test-storage"})
+@AutoConfigureTestRestTemplate
 class CollaborationIT {
  @DynamicPropertySource static void database(DynamicPropertyRegistry registry){
   registry.add("spring.datasource.url",()->System.getenv().getOrDefault("TEST_DB_URL","jdbc:h2:mem:workspace;MODE=MySQL;DB_CLOSE_DELAY=-1"));
@@ -139,7 +141,7 @@ class CollaborationIT {
   call(outsider,HttpMethod.GET,wp,null,403);call(b,HttpMethod.POST,wp+"/invitations",Map.of(),403);
   var project=call(a,HttpMethod.POST,wp+"/projects",Map.of("name","Release","description",""),201);long pid=id(project);String pp="/projects/"+pid;
   call(outsider,HttpMethod.GET,pp,null,403);
-  var client=new WebSocketStompClient(new StandardWebSocketClient());client.setMessageConverter(new MappingJackson2MessageConverter());client.start();
+  var client=new WebSocketStompClient(new StandardWebSocketClient());client.setMessageConverter(new JacksonJsonMessageConverter());client.start();
   StompSession sa=null,sb=null;
   try{
    sa=connect(client,a);sb=connect(client,b);

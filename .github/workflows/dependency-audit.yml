@@ -1,34 +1,31 @@
-name: Dependency audit diagnostic
+name: Backend security upgrade diagnostic
 on:
   push:
     branches: [audit/dependency-check]
 permissions:
   contents: read
 jobs:
-  npm-audit:
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm ci --no-audit --no-fund
-      - name: Apply npm advisory-recommended security fixes
-        run: |
-          npm install --save-exact axios@1.22.0 react-router-dom@7.18.7
-          npm install --save-dev --save-exact eslint@9.39.5 vite@6.4.6 @playwright/test@1.65.2
-      - name: Export regenerated manifests
-        run: |
-          node -e 'for(const name of ["package.json","package-lock.json"]){const s=JSON.stringify(require("./"+name)); for(let i=0;i<s.length;i+=2000)console.log(name.toUpperCase()+":"+s.slice(i,i+2000))}'
-      - run: npm run lint
-      - run: npm run build
-      - name: Audit patched dependencies
-        run: npm audit --json
   maven-audit:
     runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-only
+          MYSQL_DATABASE: workspace_test
+          MYSQL_USER: workspace
+          MYSQL_PASSWORD: ci-db-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/workspace_test?allowPublicKeyRetrieval=true&useSSL=false
+      TEST_DB_USER: workspace
+      TEST_DB_PASSWORD: ci-db-only
     defaults:
       run:
         working-directory: backend
@@ -39,6 +36,9 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - run: mvn -B verify
       - run: mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -DoutputType=json -DoutputFile=target/dependency-tree.json
+        if: always()
       - name: Scan resolved Maven packages with OSV
+        if: always()
         run: python3 ../scripts/audit-maven.py
