@@ -14,9 +14,9 @@ test('two independent browsers share tasks, comments and chat',async({browser})=
   await pa.getByRole('link',{name:'Projects',exact:true}).click();await pa.getByRole('button',{name:'+ New project'}).click();await pa.getByLabel('Name',{exact:true}).fill('Release board');await pa.getByRole('button',{name:'Save',exact:true}).click();await expect(pa.getByRole('heading',{name:'Release board'})).toBeVisible();
   const projectUrl=pa.url();await pb.goto(projectUrl);await expect(pb.getByRole('heading',{name:'Release board'})).toBeVisible();
   await expect(pa.getByText('Live updates',{exact:true})).toBeVisible();await expect(pb.getByText('Live updates',{exact:true})).toBeVisible();
-  await pa.getByRole('button',{name:'+ New task'}).click();await pa.getByLabel('Task title').fill('Implement API');await pa.getByRole('dialog').getByLabel('Assignee',{exact:true}).selectOption({label:'Bob'});await pa.getByRole('button',{name:'Create task',exact:true}).click();
+  await pa.getByRole('button',{name:'+ New task'}).click();await pa.getByLabel('Task title').fill('Implement API');await pa.getByRole('dialog').getByRole('combobox',{name:'Assignee',exact:true}).selectOption({label:'Bob'});await pa.getByRole('button',{name:'Create task',exact:true}).click();
   await expect(pb.getByRole('button',{name:'Implement API',exact:true})).toBeVisible({timeout:15000});
-  await pa.getByRole('button',{name:'+ New task'}).click();await pa.getByLabel('Task title').fill('Write tests');await pa.getByRole('dialog').getByLabel('Priority',{exact:true}).selectOption('HIGH');await pa.getByRole('button',{name:'Create task',exact:true}).click();await expect(pb.getByRole('button',{name:'Write tests',exact:true})).toBeVisible();
+  await pa.getByRole('button',{name:'+ New task'}).click();await pa.getByLabel('Task title').fill('Write tests');await pa.getByRole('dialog').getByRole('combobox',{name:'Priority',exact:true}).selectOption('HIGH');await pa.getByRole('button',{name:'Create task',exact:true}).click();await expect(pb.getByRole('button',{name:'Write tests',exact:true})).toBeVisible();
   const handle=pa.getByRole('button',{name:'Drag Implement API',exact:true});
   const target=pa.locator('.column').filter({has:pa.getByRole('heading',{name:'In progress',exact:true})});
   await handle.scrollIntoViewIfNeeded();await target.scrollIntoViewIfNeeded();
@@ -30,9 +30,9 @@ test('two independent browsers share tasks, comments and chat',async({browser})=
   const inProgress=pb.locator('.column').filter({has:pb.getByRole('heading',{name:'In progress',exact:true})});
   await expect(inProgress.getByRole('button',{name:'Implement API',exact:true})).toBeVisible({timeout:15000});
   await pa.getByRole('button',{name:'Implement API',exact:true}).click();await pb.getByRole('button',{name:'Implement API',exact:true}).click();
-  await pa.getByRole('dialog').getByLabel('Add a comment…',{exact:true}).fill('Ready for review');await pa.getByRole('button',{name:'Comment',exact:true}).click();await expect(pb.getByText('Ready for review',{exact:true})).toBeVisible({timeout:15000});
+  await pa.getByRole('dialog').getByRole('textbox',{name:'Add a comment…',exact:true}).fill('Ready for review');await pa.getByRole('button',{name:'Comment',exact:true}).click();await expect(pb.getByText('Ready for review',{exact:true})).toBeVisible({timeout:15000});
   await pa.getByRole('button',{name:'Close',exact:true}).click();await pb.getByRole('button',{name:'Close',exact:true}).click();
   await pa.screenshot({path:'test-results/kanban.png',fullPage:true});await pa.goto(workspaceUrl);await expect(pa.getByRole('heading',{name:'Engineering '+suffix})).toBeVisible();await expect(pa.getByText('Task distribution',{exact:true})).toBeVisible();await pa.screenshot({path:'test-results/workspace.png',fullPage:true});
   await pa.getByRole('link',{name:/Team chat/}).click();await pb.goto(workspaceUrl);await pb.getByRole('link',{name:/Team chat/}).click();await pa.getByLabel('Write a message…').fill('Ship it');await pa.getByRole('button',{name:'Send',exact:true}).click();await expect(pb.getByText('Ship it',{exact:true})).toBeVisible({timeout:15000});await pb.reload();await expect(pb.getByText('Ship it',{exact:true})).toBeVisible();await pb.screenshot({path:'test-results/chat.png',fullPage:true});
- }finally{await a.close();await b.close();}
+ }finally{await Promise.allSettled([a.close(),b.close()]);}
 });

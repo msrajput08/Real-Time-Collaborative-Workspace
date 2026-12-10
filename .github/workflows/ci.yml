@@ -99,8 +99,12 @@ jobs:
         working-directory: frontend
       - run: npm run test:e2e
         working-directory: frontend
-      - run: bash scripts/verify-persistence.sh
-      - run: python3 scripts/benchmark.py
+      - name: Verify restart persistence
+        if: success() || failure()
+        run: bash scripts/verify-persistence.sh
+      - name: Measure board-read performance
+        if: success() || failure()
+        run: python3 scripts/benchmark.py
       - name: Container diagnostics
         if: failure()
         run: |
