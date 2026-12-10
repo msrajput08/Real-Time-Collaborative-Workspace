@@ -93,7 +93,30 @@ REST requires Bearer JWT. STOMP CONNECT checks the same JWT; SUBSCRIBE checks cu
 - [Full successful workflow](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48593753835): 10 backend tests, frontend checks, all three Docker services, Nginx proxy/SPA checks, Playwright (1 passed in 8.4 s), and restart persistence (workspace, task, chat, attachment bytes). This run precedes the Spring Boot 4.1.3 integration.
 - [Original browser artifact](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48593753835/artifacts/16428756413): actual workspace, Kanban and chat screenshots, Playwright report and benchmark JSON.
 - Benchmark from that run: GET `/api/projects/{id}/tasks` through Nginx, 25 tasks, 80 authenticated requests, 4 concurrent clients, 5 warmups, 4-CPU Linux runner. Median 29.80 ms; p95 48.23 ms; max 67.50 ms; 131.03 requests/s; 0 errors. This is a small CI workload, not a production capacity claim.
-- [Spring Boot 4.1.3 main-branch run](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48594265152): 10 backend tests and frontend checks passed; OSV found zero known advisories among 105 resolved runtime packages. Docker build then failed because the offline cache was downloaded through a different Maven repository endpoint. Run 48595009002 confirmed that copied settings alone did not repair the offline cache. Docker now resolves dependencies online from the same official Maven Central endpoint as CI; the BuildKit cache is optional. See the latest Actions workflow for combined verification.
+- [Spring Boot 4.1.3 main-branch run](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48594265152): 10 backend tests and frontend checks passed; OSV found zero known advisories among 105 resolved runtime packages. Docker build then failed because the offline cache was downloaded through a different Maven repository endpoint. Run 48595009002 confirmed that copied settings alone did not repair the offline cache. Docker now resolves dependencies online from the same official Maven Central endpoint as CI; the BuildKit cache is optional. The subsequent full CI succeeded; see the verified results below.
+
+## Verified Spring Boot 4.1.3 full CI — 10 December 2026
+
+[Successful run 48599103565](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48599103565), application/build commit [0bf7f5d](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/commit/0bf7f5d965b4c431725e9224822fde3fe9d21c0c): all three CI jobs completed successfully, with no test bypass or weakened assertion.
+
+| Check | Actual result |
+| --- | --- |
+| JUnit/Mockito | 7 passed |
+| MySQL integration | 3 passed; zero failures, errors or skipped tests |
+| npm clean install, lint, production build | Passed |
+| npm advisory scan | 0 reported vulnerabilities |
+| Maven OSV scan | 105 runtime packages, 0 findings |
+| Docker Compose | All three services healthy |
+| Nginx configuration, SPA and API proxy | Passed |
+| Playwright two-user scenario | 1 passed (9.0 s) |
+| Restart persistence | Workspace, task, chat and attachment bytes verified |
+| Benchmark and artifact upload | Passed |
+
+Measured board-read benchmark: 25 tasks, 80 authenticated GET requests through Nginx, 4 concurrent clients, 5 warmups, 4-CPU Linux runner. Median 27.74 ms, p95 40.06 ms, maximum 46.78 ms, 142.42 requests/s, 0 errors. This is a small CI workload, not a production capacity claim.
+
+Evidence: [browser screenshots, report and benchmark JSON](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48599103565/artifacts/16430731332) and [backend reports](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48599103565/artifacts/16430032100). Security scans are snapshots of known advisories, not proof of absence of vulnerabilities.
+
+Root cause of the preceding Docker failure: Maven's copied offline repository cache contained the parent POM but its repository identity metadata was incompatible with the Docker build's resolver context. Docker now resolves online from the same committed official Maven Central mirror as CI, with an optional native BuildKit cache; the copied host cache and forced offline mode were removed. Application source, dependency versions and test assertions were unchanged by this fix.
 
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
