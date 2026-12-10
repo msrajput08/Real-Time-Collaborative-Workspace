@@ -2,10 +2,8 @@
 
 **Real-Time Collaborative Workspace | Java 21, Spring Boot, React, MySQL, WebSocket/STOMP**
 
-Suggested bullets based on the source implementation; use after running and understanding the project:
+- Developed a Java 21/Spring Boot and React team collaboration platform backed by MySQL, implementing JWT/BCrypt authentication, workspace RBAC, project/task workflows, file attachments and activity auditing.
+- Built persistent drag-and-drop Kanban and real-time chat, comments and notifications using dnd-kit and authenticated WebSocket/STOMP; applied JPA optimistic locking, transactional updates and membership-scoped access controls to prevent lost updates and unauthorized resource access.
+- Established reproducible Docker Compose infrastructure and GitHub Actions CI with JUnit, Mockito, MySQL integration tests, Playwright multi-session tests and npm lockfile-based dependency installation; inspect the linked CI evidence before citing specific passing counts.
 
-- Developed a full-stack team collaboration platform with Spring Boot REST APIs, React, MySQL and JWT-based authentication, implementing workspace roles, projects, task assignments and persistent activity history.
-- Implemented a database-backed drag-and-drop Kanban board, task comments and team chat with authenticated WebSocket/STOMP event delivery and JPA optimistic locking for stale task updates.
-- Configured Docker Compose and GitHub Actions with JUnit, Mockito and multi-user integration/browser test scenarios to support reproducible local setup and automated build verification.
-
-No invented performance numbers, user counts, test pass claims or deployment claims.
+No fabricated performance or deployment claims. See README and TESTING for verified execution evidence.

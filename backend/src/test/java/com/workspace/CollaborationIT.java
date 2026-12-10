@@ -76,6 +76,61 @@ class CollaborationIT {
   call(outsider,HttpMethod.GET,"/attachments/"+aid,null,403);
   call(b,HttpMethod.POST,"/auth/logout",null,204);call(b,HttpMethod.GET,"/profile",null,401);
  }
+ @Test void lifecycleAnalyticsAndConcurrentWrites()throws Exception{
+  rest.getRestTemplate().setRequestFactory(new org.springframework.http.client.JdkClientHttpRequestFactory());
+  var a=register("Lifecycle");var b=register("Partner");
+  var profile=call(a,HttpMethod.GET,"/profile",null,200);
+  call(a,HttpMethod.PUT,"/profile",Map.of("name","Renamed"),200);
+  var email=(String)profile.get("email");
+  var login=call(null,HttpMethod.POST,"/auth/login",Map.of("email",email,"password","password123"),200);
+  assertNotNull(login.get("token"));
+  var password=call(a,HttpMethod.PUT,"/profile/password",Map.of("current","password123","next","newpassword123"),200);
+  call(a,HttpMethod.GET,"/profile",null,401);
+  var owner=new Session((String)password.get("token"),a.id);
+  long wid=id(call(owner,HttpMethod.POST,"/workspaces",Map.of("name","Lifecycle","description",""),201));String wp="/workspaces/"+wid;
+  String bEmail=(String)call(b,HttpMethod.GET,"/profile",null,200).get("email");
+  var invitation=call(owner,HttpMethod.POST,wp+"/invitations",Map.of("email",bEmail),201);
+  assertEquals(1,((Number)call(b,HttpMethod.GET,"/notifications/unread",null,200).get("count")).intValue());
+  call(b,HttpMethod.POST,"/workspaces/join",Map.of("code",invitation.get("code")),200);
+  long pid=id(call(owner,HttpMethod.POST,wp+"/projects",Map.of("name","Lifecycle project","description",""),201));String pp="/projects/"+pid;
+  call(owner,HttpMethod.POST,pp+"/members",Map.of("userId",b.id),204);assertEquals(1,list(b,pp+"/members").size());
+  var payload=new HashMap<String,Object>(Map.of("title","First","description","Details","labels","qa","status","TODO","priority","HIGH","version",0,"assigneeId",b.id));
+  var t=call(owner,HttpMethod.POST,pp+"/tasks",payload,201);String tp="/tasks/"+id(t);
+  payload.put("title","Second");var second=call(owner,HttpMethod.POST,pp+"/tasks",payload,201);
+  var moved=call(owner,HttpMethod.PATCH,"/tasks/"+id(second)+"/move",Map.of("status","TODO","index",0,"version",version(second)),200);
+  assertEquals(id(second),id(list(b,pp+"/tasks").get(0)));
+  var detail=call(owner,HttpMethod.GET,tp,null,200);long v=version((Map<String,Object>)detail.get("task"));
+  var executor=Executors.newFixedThreadPool(2);
+  try{
+   var gate=new CountDownLatch(1);
+   var futures=new ArrayList<Future<Integer>>();
+   for(var s:List.of(owner,b)){
+    futures.add(executor.submit(()->{gate.await();var h=new HttpHeaders();h.setBearerAuth(s.token);h.setContentType(MediaType.APPLICATION_JSON);
+     return rest.exchange("http://localhost:"+port+"/api"+tp+"/move",HttpMethod.PATCH,new HttpEntity<>(Map.of("status",s==owner?"REVIEW":"IN_PROGRESS","index",0,"version",v),h),Map.class).getStatusCode().value();}));
+   }
+   gate.countDown();var statuses=new ArrayList<Integer>();for(var f:futures)statuses.add(f.get(15,TimeUnit.SECONDS));Collections.sort(statuses);assertEquals(List.of(200,409),statuses);
+  }finally{executor.shutdownNow();}
+  call(owner,HttpMethod.POST,tp+"/checklist",Map.of("text","QA","done",false),201);
+  detail=call(b,HttpMethod.GET,tp,null,200);long cid=id((Map<String,Object>)((List<?>)detail.get("checklist")).get(0));
+  call(b,HttpMethod.PUT,tp+"/checklist/"+cid,Map.of("text","QA","done",true),204);
+  assertEquals(true,((Map<?,?>)((List<?>)call(b,HttpMethod.GET,tp,null,200).get("checklist")).get(0)).get("done"));
+  var current=(Map<String,Object>)call(owner,HttpMethod.GET,tp,null,200).get("task");
+  var edit=new HashMap<String,Object>(payload);edit.put("title","First updated");edit.put("status","DONE");edit.put("version",version(current));edit.put("archived",false);
+  var done=call(owner,HttpMethod.PUT,tp,edit,200);
+  var stats=call(owner,HttpMethod.GET,"/dashboard?projectId="+pid,null,200);assertEquals(2,((Number)stats.get("total")).intValue());assertEquals(1,((Number)stats.get("completed")).intValue());assertEquals(50,((Number)stats.get("completion")).intValue());
+  var msg=call(owner,HttpMethod.POST,wp+"/chat",Map.of("body","Unread test"),201);
+  assertEquals(1,((Number)call(b,HttpMethod.GET,wp+"/chat/unread",null,200).get("count")).intValue());
+  call(b,HttpMethod.PUT,wp+"/chat/read?last="+id(msg),null,204);assertEquals(0,((Number)call(b,HttpMethod.GET,wp+"/chat/unread",null,200).get("count")).intValue());
+  call(b,HttpMethod.PUT,"/notifications/read-all",null,204);assertEquals(0,((Number)call(b,HttpMethod.GET,"/notifications/unread",null,200).get("count")).intValue());
+  edit.put("version",version(done));edit.put("archived",true);var archived=call(owner,HttpMethod.PUT,tp,edit,200);assertEquals(true,archived.get("archived"));
+  call(owner,HttpMethod.POST,tp+"/comments",Map.of("body","Not allowed"),409);
+  call(owner,HttpMethod.DELETE,"/tasks/"+id(second)+"?version="+version(moved),null,204);
+  assertFalse(list(owner,wp+"/activity?projectId="+pid).isEmpty());
+  call(owner,HttpMethod.PUT,pp,Map.of("name","Archived","description","","archived",true),200);
+  call(owner,HttpMethod.POST,pp+"/tasks",payload,409);
+  call(owner,HttpMethod.PUT,wp,Map.of("name","Archived","description","","archived",true),200);
+  call(b,HttpMethod.POST,wp+"/chat",Map.of("body","Not allowed"),409);
+ }
  @Test void twoUsersCollaborateAndOutsiderIsDenied()throws Exception{
   rest.getRestTemplate().setRequestFactory(new org.springframework.http.client.JdkClientHttpRequestFactory());
   var a=register("Alice");var b=register("Bob");var outsider=register("Outsider");
