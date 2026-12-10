@@ -56,9 +56,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
-      - name: Export generated dependency lock for repository audit
-        run: node -e 'const s=JSON.stringify(require("./package-lock.json")); for(let i=0;i<s.length;i+=2000)console.log("LOCKPART:"+s.slice(i,i+2000))'
+      - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run build
   browser:
@@ -83,7 +81,7 @@ jobs:
           curl -fsS http://127.0.0.1:3000/actuator/health | jq -e '.status == "UP"'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/profile)" = 401
           curl -fsS http://127.0.0.1:3000/v3/api-docs | jq -e '.openapi != null'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend

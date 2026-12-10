@@ -66,7 +66,7 @@ cd backend
 mvn spring-boot:run
 # In another terminal:
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 Open http://localhost:5173. The development proxy forwards REST and WebSocket requests.
@@ -80,7 +80,7 @@ REST requires Bearer JWT. STOMP CONNECT checks the same JWT; SUBSCRIBE checks cu
 
 ## Tests and screenshots
 - Backend: `cd backend && mvn verify`. Integration tests use H2 by default; CI uses MySQL via TEST_DB_* variables.
-- Frontend: `cd frontend && npm install && npm run lint && npm run build`.
+- Frontend: `cd frontend && npm ci && npm run lint && npm run build`.
 - Browser: start Docker Compose, then `cd frontend && npx playwright install chromium && npm run test:e2e`. This creates real independent browser contexts and captures screenshots under test-results.
 - [GitHub Actions](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions) is the source of truth for executed results. The browser-verification artifact contains actual application screenshots when the browser test reaches those steps. No placeholder images or unexecuted pass claims are included.
 
@@ -94,4 +94,4 @@ REST requires Bearer JWT. STOMP CONNECT checks the same JWT; SUBSCRIBE checks cu
 - [Resume](docs/RESUME.md)
 
 ## Known limitations
-Single application instance and in-memory STOMP broker; no cross-instance event fanout or durable broker. Local-only default networking, not an internet-hardened deployment. JPA schema update is used for local development rather than versioned production migrations. File validation checks signatures and limits but is not antivirus scanning. Deleted task attachment files are cleaned after database commit; crashes or filesystem errors can still leave orphan files for manual cleanup. Project membership is organizational; workspace membership controls project access. No email delivery; share invitation codes manually. Frontend package transitive dependencies are not locked until a package-lock is generated and committed. Actual test and screenshot status must be checked in Actions before claiming acceptance.
+Single application instance and in-memory STOMP broker; no cross-instance event fanout or durable broker. Local-only default networking, not an internet-hardened deployment. JPA schema update is used for local development rather than versioned production migrations. File validation checks signatures and limits but is not antivirus scanning. Deleted task attachment files are cleaned after database commit; crashes or filesystem errors can still leave orphan files for manual cleanup. Project membership is organizational; workspace membership controls project access. No email delivery; share invitation codes manually. Frontend dependencies are pinned in the npm-generated package-lock.json; CI and Docker use npm ci. Actual test and screenshot status must be checked in Actions before claiming acceptance.
