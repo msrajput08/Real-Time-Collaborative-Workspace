@@ -16,11 +16,11 @@ export function Provider({children}){
  const uid=user?.id, authToken=token();
  useEffect(()=>{
   if(!uid||!authToken){setConnection('offline');return;}
-  let active=true;const seen=new Set();const onMessage=msg=>{try{const e=JSON.parse(msg.body);if(seen.has(e.eventId))return;seen.add(e.eventId);if(seen.size>500)seen.delete(seen.values().next().value);refresh();}catch{}};
+  let active=true;let pending=null;const seen=new Set();const onMessage=msg=>{try{const e=JSON.parse(msg.body);if(seen.has(e.eventId))return;seen.add(e.eventId);if(seen.size>500)seen.delete(seen.values().next().value);if(pending===null)pending=setTimeout(()=>{pending=null;if(active)refresh();},40);}catch{}};
   const client=new Client({brokerURL:(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws',connectHeaders:{Authorization:'Bearer '+authToken},reconnectDelay:3000,heartbeatIncoming:10000,heartbeatOutgoing:10000,
    onConnect:()=>{if(!active)return;setConnection('live');client.subscribe('/user/queue/notifications',onMessage);key.split(',').filter(Boolean).forEach(id=>client.subscribe('/topic/workspaces/'+id,onMessage));refresh();},
    onWebSocketClose:()=>{if(active)setConnection('reconnecting');},onStompError:()=>{if(active)setConnection('reconnecting');}});
-  setConnection('connecting');client.activate();return()=>{active=false;client.deactivate();};
+  setConnection('connecting');client.activate();return()=>{active=false;if(pending!==null)clearTimeout(pending);client.deactivate();};
  },[uid,authToken,key,refresh]);
  return <Ctx.Provider value={{user,ready,spaces,unread,seq,connection,toast,notify,refresh,login,logout,setUser}}>{children}</Ctx.Provider>;
 }

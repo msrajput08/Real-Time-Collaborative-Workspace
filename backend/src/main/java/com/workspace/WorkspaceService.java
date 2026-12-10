@@ -39,7 +39,7 @@ public class WorkspaceService {
  }
  public Map<String,Object> join(long uid,String code){
   var i=db.one(Invitation.class,"select i from Invitation i where i.code=?1",code).orElseThrow(ApiError::notFound);
-  var w=db.lock(Workspace.class,i.workspace.id);i=db.lock(Invitation.class,i.id);db.refreshLocked(i);
+  var w=db.lock(Workspace.class,i.workspace.id);db.refreshLocked(w);i=db.lock(Invitation.class,i.id);db.refreshLocked(i);
   access.writable(w);if(i.used||i.expiresAt.isBefore(Instant.now()))throw ApiError.bad("Invitation expired or used");
   if(i.target!=null&&!i.target.id.equals(uid))throw ApiError.forbidden();
   if(access.allowed(uid,w.id))throw ApiError.conflict("Already a member");
@@ -59,6 +59,7 @@ public class WorkspaceService {
    for(var pm:db.list(ProjectMember.class,"select m from ProjectMember m where m.project.id=?1 and m.account.id=?2",p.id,target))db.delete(pm);
   }
   db.entityManager().createQuery("delete from Notice n where n.account.id=:uid and n.workspaceId=:wid").setParameter("uid",target).setParameter("wid",wid).executeUpdate();
+  for(var cursor:db.list(ChatCursor.class,"select c from ChatCursor c where c.workspace.id=?1 and c.account.id=?2",wid,target))db.delete(cursor);
   db.delete(m);log(uid,wid,null,null,"Removed member "+m.account.name);events.personal(target);
  }
  @Transactional(readOnly=true) public List<?> activity(long uid,long wid,Long pid,Long tid,int page){

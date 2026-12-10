@@ -16,7 +16,7 @@ public class ProjectService {
  }
  @Transactional(readOnly=true) public Map<String,Object> get(long uid,long pid){return project(access.project(uid,pid));}
  public Map<String,Object> update(long uid,long pid,String name,String description,LocalDate start,LocalDate end,boolean archived){
-  var p=lock(uid,pid,false);access.admin(uid,p.workspace.id);access.writable(p.workspace);dates(start,end);p.name=name;p.description=description;p.startDate=start;p.deadline=end;p.archived=archived;ws.log(uid,p.workspace.id,p.id,null,"Updated project");return project(p);
+  var p=lock(uid,pid,false);access.admin(uid,p.workspace.id);access.writable(p.workspace);dates(start,end);for(var t:rows(pid)){if(t.deadline!=null&&((start!=null&&t.deadline.isBefore(start))||(end!=null&&t.deadline.isAfter(end))))throw ApiError.bad("Project dates conflict with existing task deadlines");}p.name=name;p.description=description;p.startDate=start;p.deadline=end;p.archived=archived;ws.log(uid,p.workspace.id,p.id,null,"Updated project");return project(p);
  }
  Project lock(long uid,long pid,boolean writable){
   var p=access.project(uid,pid);var w=db.lock(Workspace.class,p.workspace.id);db.refreshLocked(w);p=db.lock(Project.class,pid);db.refreshLocked(p);access.member(uid,p.workspace.id);if(writable)access.writable(p);return p;

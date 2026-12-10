@@ -90,6 +90,7 @@ jobs:
       - run: npm run test:e2e
         working-directory: frontend
       - run: bash scripts/verify-persistence.sh
+      - run: python3 scripts/benchmark.py
       - name: Container diagnostics
         if: failure()
         run: |
