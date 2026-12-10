@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/workspace}
+    username: ${DB_USER:workspace}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+app:
+  jwt-secret: ${JWT_SECRET}
+  origin: ${APP_ORIGIN:http://localhost:5173}
+  storage: ${FILE_STORAGE:./storage}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+server:
+  error:
+    include-message: never
