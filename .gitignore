@@ -1,0 +1,12 @@
+.env
+*.log
+target/
+node_modules/
+dist/
+storage/
+.idea/
+.vscode/
+.DS_Store
+*.iml
+test-results/
+playwright-report/
