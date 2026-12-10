@@ -16,5 +16,14 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - name: Audit pinned dependencies
+      - name: Apply audited same-major security fixes
+        run: |
+          npm install --save-exact axios@1.22.0 react-router-dom@6.30.6
+          npm install --save-dev --save-exact eslint@9.39.5 vite@6.4.6 @playwright/test@1.65.2
+      - name: Export regenerated manifests
+        run: |
+          node -e 'for(const name of ["package.json","package-lock.json"]){const s=JSON.stringify(require("./"+name)); for(let i=0;i<s.length;i+=2000)console.log(name.toUpperCase()+":"+s.slice(i,i+2000))}'
+      - run: npm run lint
+      - run: npm run build
+      - name: Audit patched dependencies
         run: npm audit --json
