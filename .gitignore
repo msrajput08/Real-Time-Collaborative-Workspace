@@ -10,3 +10,5 @@ storage/
 *.iml
 test-results/
 playwright-report/
+
+backend/.ci-m2/

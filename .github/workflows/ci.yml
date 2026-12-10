@@ -73,6 +73,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Seed Docker Maven cache from verified dependency repository
+        run: |
+          cd backend
+          mvn -B -DskipTests package
+          mkdir -p .ci-m2
+          cp -a "$HOME/.m2/repository/." .ci-m2/
       - run: docker compose up --build --wait --wait-timeout 300
       - name: Verify frontend proxy and SPA routing
         run: |
