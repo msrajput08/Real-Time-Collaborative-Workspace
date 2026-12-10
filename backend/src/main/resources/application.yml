@@ -1,4 +1,7 @@
 spring:
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false # preserve omitted optional boolean/version defaults in existing REST contract
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/workspace}
     username: ${DB_USER:workspace}
