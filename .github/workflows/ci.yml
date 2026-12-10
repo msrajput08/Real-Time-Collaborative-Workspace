@@ -57,6 +57,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - name: Export generated dependency lock for repository audit
+        run: node -e 'const s=JSON.stringify(require("./package-lock.json")); for(let i=0;i<s.length;i+=2000)console.log("LOCKPART:"+s.slice(i,i+2000))'
       - run: npm run lint
       - run: npm run build
   browser:
@@ -73,6 +75,14 @@ jobs:
         with:
           node-version: '22'
       - run: docker compose up --build --wait --wait-timeout 300
+      - name: Verify frontend proxy and SPA routing
+        run: |
+          docker compose exec -T frontend nginx -t
+          curl -fsS http://127.0.0.1:3000/ | grep -q '<div id="root">'
+          curl -fsS http://127.0.0.1:3000/projects/123 | grep -q '<div id="root">'
+          curl -fsS http://127.0.0.1:3000/actuator/health | jq -e '.status == "UP"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/profile)" = 401
+          curl -fsS http://127.0.0.1:3000/v3/api-docs | jq -e '.openapi != null'
       - run: npm install --no-audit --no-fund
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
@@ -80,8 +90,12 @@ jobs:
       - run: npm run test:e2e
         working-directory: frontend
       - run: bash scripts/verify-persistence.sh
-      - run: docker compose logs --no-color
+      - name: Container diagnostics
         if: failure()
+        run: |
+          docker compose ps -a
+          for id in $(docker compose ps -aq); do docker inspect --format '{{json .State.Health}}' "$id"; done
+          docker compose logs --no-color
       - uses: actions/upload-artifact@v4
         if: always()
         with:
