@@ -12,7 +12,7 @@ public class Access {
  @Transactional(readOnly=true) public boolean allowed(long uid,long wid){
   return db.one(Membership.class,"select m from Membership m where m.workspace.id=?1 and m.account.id=?2",wid,uid).isPresent();
  }
- public Membership admin(long uid,long wid){var m=member(uid,wid);if(db.em!=null)db.em.refresh(m);if(m.role==Role.MEMBER)throw ApiError.forbidden();return m;}
+ public Membership admin(long uid,long wid){var m=member(uid,wid);db.refresh(m);if(m.role==Role.MEMBER)throw ApiError.forbidden();return m;}
  public void writable(Workspace w){if(w.archived)throw ApiError.conflict("Workspace is archived");}
  public void writable(Project p){writable(p.workspace);if(p.archived)throw ApiError.conflict("Project is archived");}
  public Project project(long uid,long pid){var p=db.get(Project.class,pid);member(uid,p.workspace.id);return p;}

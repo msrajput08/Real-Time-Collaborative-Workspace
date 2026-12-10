@@ -39,7 +39,7 @@ public class WorkspaceService {
  }
  public Map<String,Object> join(long uid,String code){
   var i=db.one(Invitation.class,"select i from Invitation i where i.code=?1",code).orElseThrow(ApiError::notFound);
-  var w=db.lock(Workspace.class,i.workspace.id);i=db.lock(Invitation.class,i.id);db.em.refresh(i, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+  var w=db.lock(Workspace.class,i.workspace.id);i=db.lock(Invitation.class,i.id);db.refreshLocked(i);
   access.writable(w);if(i.used||i.expiresAt.isBefore(Instant.now()))throw ApiError.bad("Invitation expired or used");
   if(i.target!=null&&!i.target.id.equals(uid))throw ApiError.forbidden();
   if(access.allowed(uid,w.id))throw ApiError.conflict("Already a member");
@@ -58,7 +58,7 @@ public class WorkspaceService {
    for(var t:db.list(Task.class,"select t from Task t where t.project.id=?1 and t.assignee.id=?2",p.id,target))t.assignee=null;
    for(var pm:db.list(ProjectMember.class,"select m from ProjectMember m where m.project.id=?1 and m.account.id=?2",p.id,target))db.delete(pm);
   }
-  db.em.createQuery("delete from Notice n where n.account.id=:uid and n.workspaceId=:wid").setParameter("uid",target).setParameter("wid",wid).executeUpdate();
+  db.entityManager().createQuery("delete from Notice n where n.account.id=:uid and n.workspaceId=:wid").setParameter("uid",target).setParameter("wid",wid).executeUpdate();
   db.delete(m);log(uid,wid,null,null,"Removed member "+m.account.name);events.personal(target);
  }
  @Transactional(readOnly=true) public List<?> activity(long uid,long wid,Long pid,Long tid,int page){
@@ -82,12 +82,12 @@ public class WorkspaceService {
  }
  @Transactional(readOnly=true) public long unreadChat(long uid,long wid){
   access.member(uid,wid);long last=db.one(ChatCursor.class,"select c from ChatCursor c where c.workspace.id=?1 and c.account.id=?2",wid,uid).map(c->c.lastReadId).orElse(0L);
-  return db.em.createQuery("select count(m) from ChatMessage m where m.workspace.id=:wid and m.id>:last and m.author.id<>:uid",Long.class).setParameter("wid",wid).setParameter("last",last).setParameter("uid",uid).getSingleResult();
+  return db.entityManager().createQuery("select count(m) from ChatMessage m where m.workspace.id=:wid and m.id>:last and m.author.id<>:uid",Long.class).setParameter("wid",wid).setParameter("last",last).setParameter("uid",uid).getSingleResult();
  }
  @Transactional(readOnly=true) public List<?> notices(long uid,int page){return db.page(Notice.class,"select n from Notice n where n.account.id=?1 order by n.id desc",offset(page),50,uid).stream().map(Views::notice).toList();}
- @Transactional(readOnly=true) public long unread(long uid){return db.em.createQuery("select count(n) from Notice n where n.account.id=:uid and n.read=false",Long.class).setParameter("uid",uid).getSingleResult();}
+ @Transactional(readOnly=true) public long unread(long uid){return db.entityManager().createQuery("select count(n) from Notice n where n.account.id=:uid and n.read=false",Long.class).setParameter("uid",uid).getSingleResult();}
  public void read(long uid,Long id,boolean read){
-  if(id==null){db.em.createQuery("update Notice n set n.read=:read where n.account.id=:uid").setParameter("read",read).setParameter("uid",uid).executeUpdate();}
+  if(id==null){db.entityManager().createQuery("update Notice n set n.read=:read where n.account.id=:uid").setParameter("read",read).setParameter("uid",uid).executeUpdate();}
   else{var n=db.get(Notice.class,id);if(!n.account.id.equals(uid))throw ApiError.forbidden();n.read=read;}events.personal(uid);
  }
  @Scheduled(fixedDelay=600000) public void deadlines(){

@@ -19,7 +19,7 @@ public class ProjectService {
   var p=lock(uid,pid,false);access.admin(uid,p.workspace.id);access.writable(p.workspace);dates(start,end);p.name=name;p.description=description;p.startDate=start;p.deadline=end;p.archived=archived;ws.log(uid,p.workspace.id,p.id,null,"Updated project");return project(p);
  }
  Project lock(long uid,long pid,boolean writable){
-  var p=access.project(uid,pid);var w=db.lock(Workspace.class,p.workspace.id);db.em.refresh(w,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);p=db.lock(Project.class,pid);db.em.refresh(p,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);access.member(uid,p.workspace.id);if(writable)access.writable(p);return p;
+  var p=access.project(uid,pid);var w=db.lock(Workspace.class,p.workspace.id);db.refreshLocked(w);p=db.lock(Project.class,pid);db.refreshLocked(p);access.member(uid,p.workspace.id);if(writable)access.writable(p);return p;
  }
  public void addMember(long uid,long pid,long target){
   var p=lock(uid,pid,true);access.admin(uid,p.workspace.id);var m=access.member(target,p.workspace.id);
@@ -31,7 +31,7 @@ public class ProjectService {
  @Transactional(readOnly=true) public List<?> tasks(long uid,long pid){access.project(uid,pid);return rows(pid).stream().map(Views::task).toList();}
  @Transactional(readOnly=true) public List<?> mine(long uid){return db.list(Task.class,"select t from Task t join fetch t.project p join fetch p.workspace where t.assignee.id=?1 and t.archived=false and p.archived=false and p.workspace.archived=false and exists (select m.id from Membership m where m.workspace=p.workspace and m.account.id=?1) order by t.deadline,t.id",uid).stream().map(Views::task).toList();}
  Account assignee(Project p,Long id){return id==null?null:access.member(id,p.workspace.id).account;}
- int next(long pid,Status status){return db.em.createQuery("select coalesce(max(t.position),-1)+1 from Task t where t.project.id=:pid and t.status=:status",Integer.class).setParameter("pid",pid).setParameter("status",status).getSingleResult();}
+ int next(long pid,Status status){return db.entityManager().createQuery("select coalesce(max(t.position),-1)+1 from Task t where t.project.id=:pid and t.status=:status",Integer.class).setParameter("pid",pid).setParameter("status",status).getSingleResult();}
  void taskDate(Project p,LocalDate deadline){if(deadline!=null&&p.startDate!=null&&deadline.isBefore(p.startDate))throw ApiError.bad("Task deadline precedes project start");if(deadline!=null&&p.deadline!=null&&deadline.isAfter(p.deadline))throw ApiError.bad("Task deadline exceeds project deadline");}
  public Map<String,Object> createTask(long uid,long pid,Inputs.TaskInput in){
   var p=lock(uid,pid,true);taskDate(p,in.deadline());var t=new Task();t.project=p;t.title=in.title();t.description=in.description();t.labels=in.labels();t.priority=in.priority();t.status=in.status();t.deadline=in.deadline();t.assignee=assignee(p,in.assigneeId());t.position=next(pid,t.status);db.add(t);
@@ -39,7 +39,7 @@ public class ProjectService {
   ws.log(uid,p.workspace.id,pid,t.id,"Created task "+t.title);events.workspace(p.workspace.id,"TASK");db.flush();return task(t);
  }
  Task lockedTask(long uid,long tid,long version){
-  var old=access.task(uid,tid);lock(uid,old.project.id,true);var t=db.get(Task.class,tid);db.em.refresh(t);
+  var old=access.task(uid,tid);lock(uid,old.project.id,true);var t=db.get(Task.class,tid);db.refresh(t);
   if(t.version!=version)throw ApiError.conflict("Task changed; refresh and try again");return t;
  }
  public Map<String,Object> updateTask(long uid,long tid,Inputs.TaskInput in){
@@ -73,7 +73,7 @@ public class ProjectService {
   "checklist",db.list(ChecklistItem.class,"select c from ChecklistItem c where c.task.id=?1 order by c.id",tid).stream().map(c->map("id",c.id,"text",c.text,"done",c.done)).toList(),
   "attachments",db.list(Attachment.class,"select a from Attachment a where a.task.id=?1 order by a.id",tid).stream().map(a->map("id",a.id,"name",a.originalName,"size",a.size)).toList());
  }
- Task writableTask(long uid,long tid){var t=access.task(uid,tid);lock(uid,t.project.id,true);db.em.refresh(t);if(t.archived)throw ApiError.conflict("Task is archived");return t;}
+ Task writableTask(long uid,long tid){var t=access.task(uid,tid);lock(uid,t.project.id,true);db.refresh(t);if(t.archived)throw ApiError.conflict("Task is archived");return t;}
  public void comment(long uid,long tid,String body){
   var t=writableTask(uid,tid);var c=new TaskComment();c.task=t;c.author=ws.account(uid);c.body=body;db.add(c);
   if(t.assignee!=null&&t.assignee.id!=uid)ws.notify(t.assignee.id,t.project.workspace.id,tid,"Comment on "+t.title,null);
@@ -88,7 +88,7 @@ public class ProjectService {
   List<Project> ps;if(pid!=null){var p=access.project(uid,pid);ps=List.of(p);}
   else if(wid!=null){access.member(uid,wid);ps=db.list(Project.class,"select p from Project p where p.workspace.id=?1 and p.archived=false",wid);}
   else ps=db.list(Project.class,"select p from Project p where p.archived=false and p.workspace.archived=false and exists (select m.id from Membership m where m.workspace=p.workspace and m.account.id=?1)",uid);
-  List<Task> ts=ps.isEmpty()?List.of():db.em.createQuery("select t from Task t left join fetch t.assignee where t.project.id in :ids and t.archived=false",Task.class).setParameter("ids",ps.stream().map(p->p.id).toList()).getResultList();
+  List<Task> ts=ps.isEmpty()?List.of():db.entityManager().createQuery("select t from Task t left join fetch t.assignee where t.project.id in :ids and t.archived=false",Task.class).setParameter("ids",ps.stream().map(p->p.id).toList()).getResultList();
   var today=LocalDate.now(ZoneOffset.UTC);var counts=new LinkedHashMap<String,Long>();for(var s:Status.values())counts.put(s.name(),ts.stream().filter(t->t.status==s).count());long done=counts.get("DONE");
   var byMember=new TreeMap<String,Long>();for(var t:ts)byMember.merge(t.assignee==null?"Unassigned":t.assignee.name,1L,Long::sum);
   return map("projects",ps.size(),"total",ts.size(),"completed",done,"pending",ts.size()-done,"overdue",ts.stream().filter(t->t.status!=Status.DONE&&t.deadline!=null&&t.deadline.isBefore(today)).count(),"completion",ts.isEmpty()?0:Math.round(100.0*done/ts.size()),"statuses",counts,"byMember",byMember,
