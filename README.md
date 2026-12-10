@@ -1,6 +1,6 @@
 # Relay — Real-Time Collaborative Workspace
 
-A Java 21 / Spring Boot / React / MySQL collaboration application for teams managing projects and tasks together. It is intentionally a modular monolith: no external broker, paid storage or cloud service is required.
+A Java 21 / Spring Boot 4.1.3 / React / MySQL collaboration application for teams managing projects and tasks together. It is intentionally a modular monolith: no external broker, paid storage or cloud service is required.
 
 ## Problem
 Teams need one consistent view of task status, assignments, deadlines and discussions. Manually refreshing a shared board creates stale state and risks lost updates. Relay uses authenticated STOMP notifications to invalidate client state after successful database commits, and rejects stale task edits using optimistic versions.
@@ -83,6 +83,14 @@ REST requires Bearer JWT. STOMP CONNECT checks the same JWT; SUBSCRIBE checks cu
 - Frontend: `cd frontend && npm ci && npm run lint && npm run build`.
 - Browser: start Docker Compose, then `cd frontend && npx playwright install chromium && npm run test:e2e`. This creates real independent browser contexts and captures screenshots under test-results.
 - [GitHub Actions](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions) is the source of truth for executed results. The browser-verification artifact contains actual application screenshots when the browser test reaches those steps. No placeholder images or unexecuted pass claims are included.
+
+## Audit evidence (10 December 2026)
+
+- [MySQL and frontend build verification](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48593753835): 7 unit + 3 integration tests passed; npm clean install, advisory audit, lint and production build passed.
+- [Docker and proxy verification](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48592230609): all containers healthy, SPA routing and API proxy checks passed; the browser test then timed out in a form locator. The real trace was inspected and its selector corrected.
+- [Spring Boot 4.1.3 upgrade validation](https://github.com/msrajput08/Real-Time-Collaborative-Workspace/actions/runs/48593810136): Maven verify and OSV runtime dependency scan passed on the isolated audit branch. The tested backend upgrade is now integrated into main.
+- The frontend npm advisory scan is enforced in CI, as is an OSV check of the resolved Maven runtime dependencies. These scans are snapshots of known advisories, not a guarantee of security.
+- For actual screenshots, browser logs, restart verification and measured benchmark output, inspect the latest Actions run and browser-verification artifact. No performance figures are claimed without a recorded result.
 
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
